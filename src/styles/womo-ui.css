@@ -9958,3 +9958,25 @@ body.player-open #playerOverlay.open #womoPlayer {
     align-self: flex-end !important;
   }
 }
+
+/* Visible only during Ghost Mode playback. */
+#playerOverlay .player-ghost-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: max-content;
+  padding: 4px 9px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: rgba(215,255,0,.14);
+  color: var(--accent, #d7ff00);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .015em;
+  line-height: 1;
+}
+#playerOverlay .player-ghost-badge[hidden] { display: none !important; }
+#playerOverlay .player-ghost-badge svg {
+  width: 13px;
+  height: 13px;
+}
