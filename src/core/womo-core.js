@@ -69,6 +69,8 @@ function womoGhostModeEnabled() {
 }
 
 function womoRenderGhostModeToggle() {
+  const badge = document.getElementById("playerGhostModeBadge");
+  if (badge) badge.hidden = !womoGhostModeEnabled();
   const toggle = document.getElementById("ghostModeToggle");
   if (!toggle) return;
   toggle.checked = womoGhostModeEnabled();
