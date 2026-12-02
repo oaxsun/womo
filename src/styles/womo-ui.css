@@ -9889,3 +9889,72 @@ body.player-open #playerOverlay.open #womoPlayer {
 #playerOverlay #playerPip.player-pip-btn:hover {
   border-color: rgba(215,255,0,.5) !important;
 }
+
+/* Ghost Mode: compact settings toggle with Womo accent. */
+.ghost-mode-settings-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.ghost-mode-settings-card h2 svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.9;
+  color: var(--accent);
+}
+.ghost-mode-switch {
+  width: 52px;
+  height: 30px;
+  flex: 0 0 52px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+.ghost-mode-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+.ghost-mode-switch-track {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 4px;
+  width: 52px;
+  height: 30px;
+  border-radius: 999px;
+  background: #515151;
+  transition: background .18s ease;
+}
+.ghost-mode-switch-thumb {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #f5f5f5;
+  transform: translateX(0);
+  transition: transform .18s ease, background .18s ease;
+}
+.ghost-mode-switch input:checked + .ghost-mode-switch-track {
+  background: var(--accent, #d7ff00);
+}
+.ghost-mode-switch input:checked + .ghost-mode-switch-track .ghost-mode-switch-thumb {
+  transform: translateX(22px);
+  background: #121212;
+}
+.ghost-mode-switch input:focus-visible + .ghost-mode-switch-track {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+.ghost-mode-switch input:disabled + .ghost-mode-switch-track {
+  opacity: .65;
+}
+@media (max-width: 760px) {
+  .ghost-mode-settings-card .ghost-mode-switch {
+    align-self: flex-end !important;
+  }
+}
