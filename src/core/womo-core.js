@@ -5478,6 +5478,7 @@ async function loadContinueFromCloud() {
 }
 
 async function saveEpisodeProgressToCloud(seriesId, episode, progress, playback = null) {
+  if (womoGhostModeEnabled()) return;
   const ref = getUserDocRef();
   if (!ref || !seriesId || !episode) return;
 
@@ -5521,6 +5522,7 @@ async function loadEpisodeProgressFromCloud() {
 }
 
 async function loadPlaybackResumeDirectFromCloud(item, episode = null) {
+  if (womoGhostModeEnabled()) return { ok: true, progress: 0, positionSeconds: null, durationSeconds: 0, hasExactPosition: false };
   const ref = getUserDocRef();
   if (!ref || !item) return { ok: false, progress: 0, positionSeconds: null, durationSeconds: 0, hasExactPosition: false };
 
