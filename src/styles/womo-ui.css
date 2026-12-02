@@ -9980,3 +9980,19 @@ body.player-open #playerOverlay.open #womoPlayer {
   width: 13px;
   height: 13px;
 }
+
+/* Ghost Mode: minimal indicator inside the existing preview Play button. */
+#previewActions [data-preview-play].womo-ghost-play {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+}
+#previewActions [data-preview-play] .womo-ghost-play-icon {
+  display: block !important;
+  flex: 0 0 18px !important;
+  width: 18px !important;
+  height: 18px !important;
+  vertical-align: middle !important;
+  pointer-events: none !important;
+}
