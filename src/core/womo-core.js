@@ -68,9 +68,49 @@ function womoGhostModeEnabled() {
   return Boolean(womoGhostModeActive);
 }
 
+/* Ghost Mode icon accompanies the preview play CTA only while enabled.
+   Watch its existing label updates without replacing click handlers. */
+function womoSyncGhostPreviewPlayIcon() {
+  const actions = document.getElementById("previewActions");
+  if (!actions) return;
+  actions.querySelectorAll("[data-preview-play]").forEach(button => {
+    const existing = button.querySelector(".womo-ghost-play-icon");
+    if (!womoGhostModeEnabled()) {
+      if (existing) existing.remove();
+      button.classList.remove("womo-ghost-play");
+      return;
+    }
+    button.classList.add("womo-ghost-play");
+    if (existing) return;
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    svg.setAttribute("class", "womo-ghost-play-icon");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.innerHTML = '<path d="M9 10h.01M15 10h.01"/><path d="M12 2a8 8 0 0 0-8 8v10l3-2 3 2 2-2 2 2 3-2 3 2V10a8 8 0 0 0-8-8Z"/>';
+    button.prepend(svg);
+  });
+}
+
+function womoObserveGhostPreviewPlayIcon() {
+  const actions = document.getElementById("previewActions");
+  if (!actions || actions.dataset.ghostPlayObserver === "true") return;
+  actions.dataset.ghostPlayObserver = "true";
+  const observer = new MutationObserver(() => womoSyncGhostPreviewPlayIcon());
+  observer.observe(actions, { childList: true, subtree: true });
+  womoSyncGhostPreviewPlayIcon();
+}
+document.addEventListener("DOMContentLoaded", womoObserveGhostPreviewPlayIcon);
+
 function womoRenderGhostModeToggle() {
   const badge = document.getElementById("playerGhostModeBadge");
   if (badge) badge.hidden = !womoGhostModeEnabled();
+  womoSyncGhostPreviewPlayIcon();
   const toggle = document.getElementById("ghostModeToggle");
   if (!toggle) return;
   toggle.checked = womoGhostModeEnabled();
