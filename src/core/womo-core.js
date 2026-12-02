@@ -58,6 +58,80 @@ const WOMO_COMPLETION_PROGRESS = 90;
 
 const FAVORITES_KEY = "womo_favorites";
 
+/* Ghost Mode: account-level, read from Firestore before Home is initialized.
+   The preference affects playback activity only, not Favorites or Watch List. */
+let womoGhostModeActive = false;
+let womoGhostModeUnsubscribe = null;
+let womoGhostModeUpdating = false;
+
+function womoGhostModeEnabled() {
+  return Boolean(womoGhostModeActive);
+}
+
+function womoRenderGhostModeToggle() {
+  const toggle = document.getElementById("ghostModeToggle");
+  if (!toggle) return;
+  toggle.checked = womoGhostModeEnabled();
+  toggle.disabled = womoGhostModeUpdating;
+  toggle.setAttribute("aria-checked", String(toggle.checked));
+}
+
+function womoStopGhostModeSync() {
+  if (womoGhostModeUnsubscribe) {
+    womoGhostModeUnsubscribe();
+    womoGhostModeUnsubscribe = null;
+  }
+  womoGhostModeActive = false;
+  womoRenderGhostModeToggle();
+}
+
+async function womoStartGhostModeSync() {
+  womoStopGhostModeSync();
+  const ref = getUserDocRef();
+  if (!ref) return;
+  try {
+    const snapshot = await ref.get();
+    womoGhostModeActive = snapshot.exists && snapshot.data()?.ghostMode === true;
+  } catch (error) {
+    console.warn("Ghost Mode: no se pudo leer la preferencia.", error);
+  }
+  womoRenderGhostModeToggle();
+  womoGhostModeUnsubscribe = ref.onSnapshot(snapshot => {
+    womoGhostModeActive = snapshot.exists && snapshot.data()?.ghostMode === true;
+    womoRenderGhostModeToggle();
+  }, error => console.warn("Ghost Mode: sincronización no disponible.", error));
+}
+
+function womoSetupGhostMode() {
+  const toggle = document.getElementById("ghostModeToggle");
+  if (!toggle || toggle.dataset.ready === "true") return;
+  toggle.dataset.ready = "true";
+  womoRenderGhostModeToggle();
+  toggle.addEventListener("change", async () => {
+    if (womoGhostModeUpdating) return;
+    const previous = womoGhostModeActive;
+    const next = toggle.checked;
+    const ref = getUserDocRef();
+    if (!ref) {
+      womoRenderGhostModeToggle();
+      return;
+    }
+    womoGhostModeUpdating = true;
+    womoGhostModeActive = next;
+    womoRenderGhostModeToggle();
+    try {
+      await ref.set({ ghostMode: next }, { merge: true });
+    } catch (error) {
+      womoGhostModeActive = previous;
+      console.warn("Ghost Mode: no se pudo actualizar.", error);
+      alert("No se pudo cambiar Ghost Mode. Intenta de nuevo.");
+    } finally {
+      womoGhostModeUpdating = false;
+      womoRenderGhostModeToggle();
+    }
+  });
+}
+
 function loadFavoriteState() {
   try {
     const value = JSON.parse(localStorage.getItem(FAVORITES_KEY) || "[]");
@@ -289,6 +363,7 @@ function womoFlushDeferredPlaybackUiWork() {
 }
 
 async function upsertContinueItem(item, progress = null, playback = null) {
+  if (womoGhostModeEnabled()) return;
   if (window.__womoShuffleNoProgress || window.womoGlobalShuffleNoProgress) return;
   if (item && (isItemCompleted(item) || Number(progress ?? item.progress ?? 0) >= WOMO_COMPLETION_PROGRESS)) {
     markPlayableCompleted(item);
@@ -2110,6 +2185,7 @@ function setupSettings() {
     logoutBtn.addEventListener("click", logoutCurrentDevice);
   }
 
+  womoSetupGhostMode();
   if (typeof womoSetupTvSessionSettings === "function") womoSetupTvSessionSettings();
 }
 
@@ -3012,6 +3088,7 @@ let womoPlaybackSaveInFlight = false;
 let womoPlaybackSaveQueued = false;
 
 function womoPlaybackProgressDisabled() {
+  if (womoGhostModeEnabled()) return true;
   if (typeof womoIsShuffleNoProgressPlayback === "function" && womoIsShuffleNoProgressPlayback()) return true;
   if (window.__womoShuffleNoProgress || womoGlobalShuffleNoProgress) return true;
   return Boolean(currentPlayerContext?.saveProgress === false || currentPlayerContext?.shuffleMode || currentPlayerContext?.fromShuffle || currentPlayerContext?.noProgress);
@@ -3196,6 +3273,7 @@ function removeContinueEverywhere(item) {
 
 /* Completed state cloud sync */
 async function saveCompletedItemToCloud(item) {
+  if (womoGhostModeEnabled()) return;
   if (!item || !item.id || !item.type) return;
   try {
     const userRef = getUserDocRef && getUserDocRef();
@@ -3237,6 +3315,7 @@ async function clearCompletedItemFromCloud(item) {
 }
 
 async function prepareReplayAsNewProgress(item, episode = null) {
+  if (womoGhostModeEnabled()) return;
   if (!item || item.type === "series") return;
   try {
     setItemCompleted(item, false);
@@ -3255,6 +3334,7 @@ async function prepareReplayAsNewProgress(item, episode = null) {
 }
 
 function markPlayableCompleted(item) {
+  if (womoGhostModeEnabled()) return;
   if (!item) return;
   if (item.type !== "series") removeCompletedFromWatchList(item);
   setItemCompleted(item, true);
@@ -4834,7 +4914,7 @@ async function openPlayer(item, options = {}) {
     noProgress: Boolean(options.noProgress)
   };
 
-  const replayingCompletedPlayable = !episode
+  const replayingCompletedPlayable = !womoGhostModeEnabled() && !episode
     && !isShufflePlayback
     && item?.type !== "series"
     && (isItemCompleted(item) || Number(item?.progress || 0) >= WOMO_COMPLETION_PROGRESS)
@@ -4882,7 +4962,8 @@ async function openPlayer(item, options = {}) {
   const explicitStartAt = hasExplicitStartAt && Number.isFinite(Number(options.startAt)) && Number(options.startAt) >= 0
     ? Number(options.startAt)
     : null;
-  const shouldIgnoreSavedProgress = Boolean(options.shuffleMode || options.noProgress || options.fromShuffle || options.saveProgress === false);
+  const shouldIgnoreSavedProgress = womoGhostModeEnabled() ||
+    Boolean(options.shuffleMode || options.noProgress || options.fromShuffle || options.saveProgress === false);
 
   let savedProgress = 0;
   let savedPositionSeconds = null;
@@ -4912,7 +4993,9 @@ async function openPlayer(item, options = {}) {
   if (isWmoPlayback) {
     setPlayerLoading(true, "wmo");
     const wmoLoadOptions = {};
-    if (explicitStartAt !== null) {
+    if (womoGhostModeEnabled()) {
+      wmoLoadOptions.startTime = 0;
+    } else if (explicitStartAt !== null) {
       wmoLoadOptions.startTime = explicitStartAt;
     } else if (hasExactCloudPosition && savedPositionSeconds !== null) {
       wmoLoadOptions.startTime = savedPositionSeconds;
@@ -4989,7 +5072,9 @@ async function openPlayer(item, options = {}) {
     // Seeking here after the engine already buffered from 0 caused Safari to
     // restart WMO titles instead of resuming at the saved position.
     if (!isWmoPlayback) {
-      if (explicitStartAt !== null) {
+      if (womoGhostModeEnabled()) {
+        video.currentTime = 0;
+      } else if (explicitStartAt !== null) {
         video.currentTime = explicitStartAt;
       } else if (hasExactCloudPosition && savedPositionSeconds !== null && savedPositionSeconds > 0 && video.duration && isFinite(video.duration)) {
         video.currentTime = Math.min(savedPositionSeconds, Math.max(0, video.duration - 0.25));
@@ -5152,6 +5237,8 @@ async function bootWomoAppAfterLogin() {
   localStorage.removeItem(EPISODE_PROGRESS_KEY);
   localStorage.setItem(MEMORY_CLEARED_KEY, "true");
 
+  await womoStartGhostModeSync();
+
   await Promise.all([
     loadFavoritesFromCloud(),
     loadWatchListFromCloud(),
@@ -5197,6 +5284,7 @@ function setupLogin() {
       localStorage.setItem("womoUser", user.email || user.uid);
       await bootWomoAppAfterLogin();
     } else {
+      womoStopGhostModeSync();
       localStorage.removeItem("womoUser");
       localStorage.removeItem(FAVORITES_KEY);
       localStorage.removeItem(WATCH_LIST_KEY);
@@ -5299,6 +5387,7 @@ async function loadFavoritesFromCloud() {
 }
 
 async function saveContinueEntryToCloud(entry, playback = null) {
+  if (womoGhostModeEnabled()) return;
   const ref = getUserDocRef();
   if (!ref || !entry) return;
 
@@ -5328,6 +5417,7 @@ async function deleteContinueEntryFromCloud(entry) {
 }
 
 async function savePlayEventToCloud(item, episode = null) {
+  if (womoGhostModeEnabled()) return;
   const ref = getUserDocRef();
   if (!ref || !item || !item.id || !item.type) return;
 
@@ -5464,6 +5554,7 @@ async function loadPlaybackResumeDirectFromCloud(item, episode = null) {
 }
 
 async function resetPlaybackProgressInCloud(item, episode = null) {
+  if (womoGhostModeEnabled()) return;
   if (!item) return;
   const playback = { positionSeconds: 0, durationSeconds: 0, positionUpdatedAt: Date.now() };
   if (item.type === "series" && episode) {
@@ -6063,6 +6154,7 @@ function womoSetShuffleNoProgress(active) {
 }
 
 function womoIsShuffleNoProgressPlayback() {
+  if (womoGhostModeEnabled()) return true;
   try {
     if (window.__womoShuffleNoProgress || window.womoGlobalShuffleNoProgress) return true;
     if (typeof womoGlobalShuffleNoProgress !== "undefined" && womoGlobalShuffleNoProgress) return true;
