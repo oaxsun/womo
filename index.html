@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Womo Web</title>
 
-  <link rel="stylesheet" href="styles.css?v=61" />
+  <link rel="stylesheet" href="styles.css?v=62" />
 
   <script>
     (function(){
@@ -224,6 +224,17 @@
           <button type="button" id="resetPasswordBtn" class="settings-action secondary">Restablecer</button>
         </div>
 
+        <div class="settings-card ghost-mode-settings-card">
+          <div>
+            <h2><i data-lucide="ghost" aria-hidden="true"></i> Ghost Mode</h2>
+            <p>Reproduce lo que quieras sin guardar progreso, marcar títulos vistos ni actualizar el historial. Tu progreso anterior y Watch List se conservan.</p>
+          </div>
+          <label class="ghost-mode-switch" for="ghostModeToggle">
+            <input type="checkbox" id="ghostModeToggle" role="switch" aria-label="Activar Ghost Mode">
+            <span class="ghost-mode-switch-track" aria-hidden="true"><span class="ghost-mode-switch-thumb"></span></span>
+          </label>
+        </div>
+
         <div class="settings-card">
           <div>
             <h2>Historial</h2>
@@ -261,7 +272,7 @@
         </div>
 
         <div class="app-version-note" aria-label="Versión de la app">
-          Womo Web v1.2111.1705
+          Womo Web v1.0212.1710
         </div>
       </div>
     </section>
@@ -323,6 +334,6 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="src/core/audioManager.js?v=52"></script>
   <script src="src/core/wmoMediaEngine.js?v=5"></script>
-  <script src="src/core/womo-core.js?v=61"></script>
+  <script src="src/core/womo-core.js?v=62"></script>
 </body>
 </html>
